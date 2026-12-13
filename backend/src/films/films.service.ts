@@ -1,16 +1,21 @@
-import { FilmsRepository } from 'src/repository/films.repository';
+import { FilmsRepository } from '../repository/films.repository';
 import { Injectable } from '@nestjs/common';
-import { Film } from './dto/films.dto';
+import { FilmDto, FilmResponseDto, SessionDto } from './dto/films.dto';
+import { NotFoundException } from '@nestjs/common';
 
 @Injectable()
 export class FilmsService {
   constructor(private filmsRepository: FilmsRepository) {}
 
-  findAll(): Film[] {
-    return this.filmsRepository.findAll();
+  findAll(): FilmResponseDto<FilmDto> {
+    const items = this.filmsRepository.findAll();
+    return { total: items.length, items };
   }
 
-  findOne(id: string): Film | undefined {
-    return this.filmsRepository.findOne(id);
+  findSchedule(id: string): FilmResponseDto<SessionDto> {
+    const film = this.filmsRepository.findOne(id);
+    if (!film) throw new NotFoundException('Фильм не найден');
+    const items = film.schedule ?? [];
+    return { total: items.length, items };
   }
 }

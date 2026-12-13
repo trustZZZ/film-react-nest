@@ -1,23 +1,21 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
 import { FilmsService } from './films.service';
-import { Film } from './dto/films.dto';
 
 @Controller('films')
 export class FilmsController {
   constructor(private filmService: FilmsService) {}
 
   @Get()
-  findAll(): Film[] {
-    return this.filmService.findAll();
+  findAll() {
+    const films = this.filmService.findAll();
+    if (films.total === 0) {
+      throw new NotFoundException('Фильмов нет в БД');
+    }
+    return films;
   }
 
   @Get(':id/schedule')
-  findOneWithSchedule(@Param('id') id: string): Film {
-    const film = this.filmService.findOne(id);
-
-    if (!film) {
-      throw new Error('Фильм не найден');
-    }
-    return film;
+  findOneWithSchedule(@Param('id') id: string) {
+    return this.filmService.findSchedule(id);
   }
 }
