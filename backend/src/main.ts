@@ -1,11 +1,15 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import 'dotenv/config'
+import { join } from 'path';
+import * as express from 'express';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix("api/afisha");
-  app.enableCors();
-  await app.listen(3000);
+  app.setGlobalPrefix('api/afisha');
+
+  app.use('/content/afisha', express.static(join(__dirname, '..', 'public')));
+
+  const port = process.env.PORT || 3000;
+  await app.listen(port);
 }
 bootstrap();
