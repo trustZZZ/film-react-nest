@@ -8,7 +8,7 @@ export class OrderController {
 
   @Post('order')
   @HttpCode(HttpStatus.OK)
-  createOrder(@Body() dto: CreateOrderDto): OrderResponseDto {
+  createOrder(@Body() dto: CreateOrderDto): Promise<OrderResponseDto> {
     return this.orderService.createOrder(dto);
   }
 }

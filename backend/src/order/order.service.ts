@@ -14,7 +14,7 @@ interface PendingTicket {
 export class OrderService {
   constructor(private readonly filmsService: FilmsService) {}
 
-  createOrder(dto: CreateOrderDto): OrderResponseDto {
+  async createOrder(dto: CreateOrderDto): Promise<OrderResponseDto> {
     if (!Array.isArray(dto?.tickets) || dto.tickets.length === 0) {
       throw new BadRequestException(
         'Заказ должен содержать хотя бы один билет',
@@ -35,7 +35,7 @@ export class OrderService {
         throw new BadRequestException('Некорректные данные билета');
       }
 
-      const schedule = this.filmsService.findSchedule(ticket.film);
+      const schedule = await this.filmsService.findSchedule(ticket.film);
       const session = schedule.items.find((item) => item.id === ticket.session);
 
       if (!session) {
@@ -62,20 +62,41 @@ export class OrderService {
       pendingTickets.push({ ticket, session, place });
     }
 
-    const items = pendingTickets.map(({ ticket, session, place }) => {
-      session.taken ??= [];
-      session.taken.push(place);
+    const reserved: PendingTicket[] = [];
 
-      return {
-        id: randomUUID(),
-        film: ticket.film,
-        session: ticket.session,
-        daytime: session.daytime,
-        row: ticket.row,
-        seat: ticket.seat,
-        price: session.price,
-      };
-    });
+    try {
+      for (const pendingTicket of pendingTickets) {
+        const { ticket, place } = pendingTicket;
+        const reservedSeat = await this.filmsService.reserveSeat(
+          ticket.film,
+          ticket.session,
+          place,
+        );
+
+        if (!reservedSeat) {
+          throw new BadRequestException('Место уже занято');
+        }
+
+        reserved.push(pendingTicket);
+      }
+    } catch (error) {
+      await Promise.all(
+        reserved.map(({ ticket, place }) =>
+          this.filmsService.releaseSeat(ticket.film, ticket.session, place),
+        ),
+      );
+      throw error;
+    }
+
+    const items = pendingTickets.map(({ ticket, session }) => ({
+      id: randomUUID(),
+      film: ticket.film,
+      session: ticket.session,
+      daytime: session.daytime,
+      row: ticket.row,
+      seat: ticket.seat,
+      price: session.price,
+    }));
 
     return { total: items.length, items };
   }
